@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>এনাম এন্টারপ্রাইজ — ভয়েস এআই ও লাইভ স্টক</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>body { font-family: 'Hind Siliguri', sans-serif; }</style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+  <header class="bg-rose-600 text-white sticky top-0 z-30 shadow">
+    <div class="max-w-7xl mx-auto px-3 py-3 flex flex-wrap items-center justify-between gap-2">
+      <button type="button" onclick="resetHome()" class="text-left">
+        <div class="text-lg sm:text-xl font-bold leading-tight">এনাম এন্টারপ্রাইজ</div>
+        <div class="text-xs text-rose-100">বাকি বিক্রি বন্ধ — শুধু নগদ • সাভার, ঢাকা</div>
+      </button>
+      <div class="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm font-semibold">
+        <button type="button" onclick="openAiModal()" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white">ভয়েস এআই</button>
+        <button type="button" onclick="openListModal()" class="px-3 py-1.5 rounded-lg bg-amber-300 hover:bg-amber-400 text-slate-950 font-bold">লিস্ট চেকার</button>
+        <button type="button" onclick="cycleLang()" id="langBtn" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25">বাং+EN</button>
+        <button type="button" onclick="openAdminModal()" id="adminBtn" class="px-3 py-1.5 rounded-lg bg-slate-950 text-amber-300">মালিক</button>
+      </div>
+    </div>
+    <div class="bg-white text-slate-800 border-b border-slate-200">
+      <div class="max-w-7xl mx-auto px-3 py-2.5 flex flex-col sm:flex-row gap-2">
+        <input id="searchInput" type="text" oninput="renderProducts()" placeholder="পণ্য খুঁজুন (বাংলা বা English)..." class="flex-1 px-3 py-2 rounded-lg border text-sm outline-none" />
+        <select id="catSelect" onchange="renderProducts()" class="px-3 py-2 rounded-lg border text-sm bg-white"></select>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 py-5 space-y-4">
+    <div class="bg-white rounded-2xl p-4 border flex items-center justify-between">
+      <div>
+        <h1 class="font-bold text-lg">বাজার ও লাইভ স্টক তালিকা</h1>
+        <p id="countText" class="text-xs text-slate-500">মোট ০ টি পণ্য</p>
+      </div>
+      <span id="adminBadge" class="hidden px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">অ্যাডমিন মোড</span>
+    </div>
+    <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
+  </main>
+
+  <footer class="bg-slate-900 text-slate-300 text-xs py-4 text-center">
+    এনাম এন্টারপ্রাইজ • শুধু নগদ • <a href="tel:01700000000" class="text-amber-300 underline">01700000000</a>
+  </footer>
+
+  <!-- Detail Modal -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3" onclick="closeModal('detailModal')">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 shadow-xl" onclick="event.stopPropagation()">
+      <div class="flex items-start justify-between gap-2 border-b pb-2">
+        <h2 id="dmTitle" class="font-bold text-base"></h2>
+        <button type="button" onclick="closeModal('detailModal')" class="font-bold text-slate-500">✕</button>
+      </div>
+      <p id="dmUnit" class="text-sm text-slate-600"></p>
+      <div id="dmStock" class="text-xs font-bold"></div>
+      <div id="dmPrice" class="text-2xl font-extrabold text-rose-600"></div>
+      <div id="dmAdminInfo" class="hidden text-xs bg-slate-100 p-2.5 rounded-lg"></div>
+    </div>
+  </div>
+
+  <!-- Voice AI Modal -->
+  <div id="aiModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3" onclick="closeModal('aiModal')">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-4 space-y-3 shadow-xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b pb-2">
+        <div>
+          <h2 class="font-bold text-base">এনাম ভয়েস এআই সেলসম্যান</h2>
+          <p id="voiceStatus" class="text-xs text-slate-500">মাইক চেপে কথা বলুন বা লিখুন</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="toggleSpeak()" id="speakBtn" class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold">🔊 চালু</button>
+          <button type="button" onclick="closeModal('aiModal')" class="font-bold text-slate-500">✕</button>
+        </div>
+      </div>
+      <div id="aiChat" class="h-64 overflow-y-auto bg-slate-50 border rounded-xl p-3 space-y-2 text-sm"></div>
+      <form onsubmit="sendAiMessage(event)" class="flex gap-2">
+        <button type="button" onclick="toggleMic()" id="micBtn" class="px-3 py-2 rounded-xl bg-rose-600 text-white text-sm font-bold shrink-0">🎤 বলুন</button>
+        <input id="aiInput" type="text" placeholder="যেমন: কোলগেট দেখান বা ডিপ্লোমা দুধ কত?" class="flex-1 px-3 py-2 rounded-lg border text-sm outline-none" />
+        <button type="submit" class="px-3.5 py-2 rounded-lg bg-emerald-600 text-white text-sm font-bold shrink-0">পাঠান</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- List Checker Modal -->
+  <div id="listModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3" onclick="closeModal('listModal')">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-4 space-y-3 shadow-xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b pb-2">
+        <h2 class="font-bold text-base">বাজার লিস্ট চেকার</h2>
+        <button type="button" onclick="closeModal('listModal')" class="font-bold text-slate-500">✕</button>
+      </div>
+      <textarea id="listText" rows="4" placeholder="প্রতি লাইনে ১টি পণ্যের নাম লিখুন..." class="w-full p-3 rounded-xl border text-sm outline-none"></textarea>
+      <button type="button" onclick="checkList()" class="w-full py-2 rounded-xl bg-rose-600 text-white font-bold text-sm">মিলিয়ে দেখুন</button>
+      <div id="listResult" class="space-y-1.5 max-h-48 overflow-y-auto text-sm"></div>
+    </div>
+  </div>
+
+  <!-- Admin Modal -->
+  <div id="adminModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3" onclick="closeModal('adminModal')">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-4 space-y-3 shadow-xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b pb-2">
+        <h2 class="font-bold text-base">মালিক লগইন</h2>
+        <button type="button" onclick="closeModal('adminModal')" class="font-bold text-slate-500">✕</button>
+      </div>
+      <form onsubmit="loginAdmin(event)" class="space-y-2.5 text-sm">
+        <input id="admUser" type="text" required placeholder="anamul বা ariyan" class="w-full px-3 py-2 rounded-lg border outline-none" />
+        <input id="admPass" type="password" required placeholder="পাসওয়ার্ড" class="w-full px-3 py-2 rounded-lg border outline-none" />
+        <p id="admErr" class="hidden text-xs text-rose-600 font-bold">ভুল তথ্য!</p>
+        <button type="submit" class="w-full py-2 rounded-lg bg-slate-900 text-amber-300 font-bold">প্রবেশ করুন</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const CATEGORIES = [
+        { id: 'all', bn: 'সব পণ্য', en: 'All Products' },
+        { id: 'oral_care', bn: 'টুথপেস্ট ও ওরাল কেয়ার', en: 'Oral Care' },
+        { id: 'soap_bath', bn: 'সাবান ও বাথ বার', en: 'Soap & Bath' },
+        { id: 'skin_care', bn: 'স্কিন কেয়ার', en: 'Skin Care' },
+        { id: 'hair_care', bn: 'হেয়ার অয়েল ও শ্যাম্পু', en: 'Hair Care' },
+        { id: 'handwash_clean', bn: 'হ্যান্ডওয়াশ ও ক্লিনার', en: 'Cleaners' },
+        { id: 'noodles_semai', bn: 'নুডলস ও সেমাই', en: 'Noodles & Semai' },
+        { id: 'milk_biscuit', bn: 'দুধ ও বিস্কুট', en: 'Milk & Biscuits' },
+        { id: 'spices_dry', bn: 'মসলা ও শুকনো খাবার', en: 'Spices & Dry' },
+        { id: 'coil_others', bn: 'কয়েল, ডায়াপার ও অন্যান্য', en: 'Coils & Others' }
+      ];
+
+      const RAW = [
+        ['spices_dry','আকিজ বিরিয়ানি মসলা','Akij Biryani Masala','১ প্যাক',45,58,20,5],
+        ['coil_others','আকিজ হেলথকেয়ার / মামমাম ডায়াপার','Akij Healthcare / MumMum Diapers','S, M, L, XL, XXL',120,150,15,4],
+        ['spices_dry','আকিজ কাবাব মসলা','Akij Kebab Masala','১ প্যাক',45,58,16,4],
+        ['spices_dry','আকিজ রোস্ট মসলা','Akij Roast Masala','১ প্যাক',45,58,18,5],
+        ['noodles_semai','এসিআই পিওর ভার্মিসেলি (সেমাই)','ACI Pure Vermicelli','বিভিন্ন প্যাক',42,52,20,6],
+        ['noodles_semai','আরা ২-মিনিট নুডলস (ক্লাসিক মাসালা)','Aura 2-Minute Noodles (Classic Masala)','বিভিন্ন প্যাক',120,145,12,3],
+        ['soap_bath','ব্যাকট্রল সাবান ও লিকুইড হ্যান্ডওয়াশ','Bactrol Soap & Liquid Handwash','বিভিন্ন সাইজ',42,52,16,4],
+        ['noodles_semai','বানফুল ইনস্ট্যান্ট ফ্রাইড নুডলস','Banophul Instant Fried Noodles','বিভিন্ন প্যাক',125,150,12,3],
+        ['coil_others','বসুন্ধরা ফেসিয়াল টিস্যু ও হ্যান্ড টাওয়েল','Bashundhara Facial Tissue & Hand Towel','বিভিন্ন প্যাক',65,85,18,5],
+        ['milk_biscuit','বেলঅ্যাম ডাইজেস্টিভ বিস্কুট','BelleAme Digestive Biscuit','বিভিন্ন প্যাক',95,120,10,2],
+        ['spices_dry','কাজুবাদাম','Cashew Nuts','বয়াম / প্যাকেট',180,220,10,2],
+        ['handwash_clean','চাকা ডিটারজেন্ট / ওয়াশিং পাউডার','Chaka Detergent / Washing Powder','বিভিন্ন প্যাক',35,45,25,8],
+        ['handwash_clean','চমক','Chamak','বিভিন্ন সাইজ',75,95,10,2],
+        ['noodles_semai','চপস্টিক ইনস্ট্যান্ট নুডলস','Chopstick Instant Noodles','বিভিন্ন প্যাক',125,150,10,2],
+        ['hair_care','ক্লিয়ার মেন শ্যাম্পু','Clear Men Shampoo','বিভিন্ন সাইজ',140,170,12,3],
+        ['oral_care','ক্লোজআপ টুথপেস্ট','Closeup Toothpaste','বিভিন্ন সাইজ',95,115,12,3],
+        ['oral_care','কোলগেট টুথপেস্ট (অ্যাক্টিভ সল্ট / ম্যাক্সফ্রেশ)','Colgate Toothpaste (Active Salt / MaxFresh)','১৯০ গ্রাম / বিভিন্ন',125,145,14,3],
+        ['skin_care','কমেডি গ্লিসারিন','Comely Glycerin','বিভিন্ন সাইজ',45,60,10,2],
+        ['soap_bath','কসকো সাবান','Cosco Soap','বিভিন্ন সাইজ',38,48,16,4],
+        ['spices_dry','ড্যানিশ কনডেন্সড মিল্ক','Danish Condensed Milk','বিভিন্ন সাইজ',115,140,12,3],
+        ['milk_biscuit','ডানো গুঁড়া দুধ','Dano Milk Powder','৫০০ গ্রাম',395,440,12,3],
+        ['soap_bath','ডেটল সাবান ও অ্যান্টিসেপটিক','Dettol Soap & Antiseptic','বিভিন্ন সাইজ',50,62,20,5],
+        ['milk_biscuit','ডিপ্লোমা ইনস্ট্যান্ট ফুল ক্রিম মিল্ক পাউডার','Diploma Instant Full Cream Milk Powder','১ কেজি',820,890,10,2],
+        ['noodles_semai','ডুডলস নুডলস','Doodles Noodles','৮ প্যাক',135,160,12,3],
+        ['soap_bath','ডাভ সাবান / পণ্য','Dove Soap / Products','বিভিন্ন সাইজ',90,115,10,2],
+        ['hair_care','ইমান ৭-ইন-১ অয়েল','Emami 7 in 1 Oil','বিভিন্ন সাইজ',115,140,10,2],
+        ['coil_others','ইউরো মশার কয়েল','Euro Mosquito Coil','বিভিন্ন প্যাক',35,45,20,5],
+        ['handwash_clean','ফাস্ট ওয়াশ','Fast Wash','বিভিন্ন প্যাক',75,95,20,6],
+        ['milk_biscuit','ফ্রেশ গুঁড়া দুধ ও নুডলস','Fresh Milk Powder & Noodles','৪০০ গ্রাম / প্যাক',320,360,10,2],
+        ['skin_care','গ্লো অ্যান্ড লাভলি','Glow & Lovely','বিভিন্ন সাইজ',105,130,12,4],
+        ['coil_others','গোল্ডেন উইং শাটলকক','Golden Wing Shuttlecock','১ পিস / টিউব',25,35,24,7],
+        ['coil_others','হায়েনা চ্যালেঞ্জ মশার কয়েল','Hyena Challenge Mosquito Coil','বিভিন্ন প্যাক',35,45,25,8],
+        ['milk_biscuit','ইস্পাহানি বিস্কুট (বাটারফুল ও মিল্ক মেরি)','Ispahani Biscuits (Butterful & Milk Marie)','বিভিন্ন প্যাক',55,70,16,4],
+        ['soap_bath','জনসন্স বেবি সাবান / পণ্য',"Johnson's Baby Soap / Products",'বিভিন্ন সাইজ',90,115,10,2],
+        ['hair_care','জুঁই নারিকেল তেল','Jui Coconut Oil','টিন ও বোতল',155,185,10,2],
+        ['soap_bath','কেয়া সাবান','Keya Soap','বিভিন্ন সাইজ',35,45,14,3],
+        ['spices_dry','কিষাণ সুপার ২৯ চাল','Kishan Super 29 Rice','বস্তা / কেজি',65,78,30,8],
+        ['spices_dry','কিসমিস','Raisins','বয়াম / প্যাকেট',180,220,10,2],
+        ['hair_care','কুমারিকা হেয়ার অয়েল','Kumarika Hair Oil','বিভিন্ন সাইজ',120,145,8,2],
+        ['soap_bath','লাইফবয় সাবান','Lifebuoy Soap','বিভিন্ন সাইজ',38,48,22,7],
+        ['skin_care','লিপজেল','Lipgel','বিভিন্ন সাইজ',45,60,10,2],
+        ['soap_bath','লাক্স সাবান','Lux Soap','বিভিন্ন সাইজ',45,55,20,6],
+        ['oral_care','ম্যাজিক টুথ পাউডার','Magic Tooth Powder','৯৫ গ্রাম',40,50,12,3],
+        ['noodles_semai','ম্যাগি ২-মিনিট মাসালা নুডলস','Maggi 2-Minute Masala Noodles','বিভিন্ন প্যাক',145,175,15,4],
+        ['oral_care','মেডিপ্লাস ডিএস টুথপেস্ট','Mediplus DS Toothpaste','বিভিন্ন সাইজ',100,120,8,2],
+        ['skin_care','মেরিল পণ্য (বেবি লোশন, মিল্ক সোপ বার, অলিভ অয়েল, পেট্রোলিয়াম জেলি, ভিটামিন সি)','Meril Products','বিভিন্ন সাইজ',130,160,12,3],
+        ['noodles_semai','মি. নুডলস','Mr. Noodles','৮ প্যাক / ১৬ প্যাক',145,170,16,5],
+        ['hair_care','নবরত্ন তেল','Navratna Oil','বিভিন্ন সাইজ',110,135,8,1],
+        ['coil_others','নিম পাতা মশার কয়েল','Neem Pata Mosquito Coil','বিভিন্ন প্যাক',35,45,20,5],
+        ['soap_bath','নিম সাবান','Neem Soap','বিভিন্ন সাইজ',35,45,10,2],
+        ['soap_bath',"ও'রিয়েল বিউটি বার","O'Real Beauty Bar",'বিভিন্ন সাইজ',90,115,10,2],
+        ['coil_others','অলিম্পিক গোল্ড ব্যাটারি','Olympic Gold Battery','বিভিন্ন পিস',25,35,24,7],
+        ['hair_care','প্যারাসুট নারিকেল তেল','Parachute Coconut Oil','২০০ মিলি',165,195,12,3],
+        ['oral_care','পেপসোডেন্ট টুথপেস্ট','Pepsodent Toothpaste','১৯০ / ৮৫ গ্রাম',115,135,14,4],
+        ['skin_care','পন্ডস পণ্য (বডি লোশন, ব্রাইট বিউটি ফেসওয়াশ, ক্রিম)','Ponds Products','১০০ গ্রাম / ৩০০ মিলি',180,220,10,2],
+        ['milk_biscuit','প্রাণ গুঁড়া দুধ','Pran Milk Powder','বিভিন্ন প্যাক',370,415,10,2],
+        ['milk_biscuit','প্রোম অরেঞ্জ ড্রিংকস পাউডার','Prome Orange Drinks Powder','বিভিন্ন প্যাক',90,115,12,3],
+        ['spices_dry','রাঁধুনি মসলা (বিরিয়ানি, ফিরনি, রোস্ট ইত্যাদি)','Radhuni Masala','বিভিন্ন প্যাক',48,60,30,9],
+        ['soap_bath','র‍্যাক্সল সাবান / ময়েশ্চার','Rexol Soap / Moisture','বিভিন্ন সাইজ',44,55,12,2],
+        ['handwash_clean','রিন ডিটারজেন্ট পাউডার','Rin Detergent Powder','বিভিন্ন প্যাক',75,95,20,6],
+        ['spices_dry','রুচি চানাচুর','Ruchi Chanachur','১৫০ গ্রাম',45,55,20,7],
+        ['spices_dry','রসুই বিরিয়ানি মসলা','Rashui Biryani Masala','বিভিন্ন প্যাক',45,55,14,3],
+        ['spices_dry','সাদ কাস্টার্ড পাউডার','Saad Custard Powder','বিভিন্ন প্যাক',85,105,8,2],
+        ['soap_bath','স্যান্ডালিনা সাবান','Sandalina Soap','১৫০ / ১২৫ গ্রাম',60,75,18,4],
+        ['handwash_clean','স্যাভলন সাবান ও হ্যান্ডওয়াশ','Savlon Soap & Handwash','বিভিন্ন সাইজ',48,60,24,6],
+        ['soap_bath','সেপটেক্স সাবান ও হ্যান্ডওয়াশ','Septex Soap & Handwash','বিভিন্ন সাইজ',45,56,14,3],
+        ['oral_care','সেনসোডাইন টুথপেস্ট','Sensodyne Toothpaste','৭৫ / ১৫০ গ্রাম',190,220,9,3],
+        ['oral_care','সেনসোপ্লাস / সেনসোকেয়ার টুথপেস্ট','Sensoplus / Sensocare Toothpaste','বিভিন্ন সাইজ',95,115,6,1],
+        ['coil_others','স্পার্ক লাইটার','Spark Lighter','১ পিস',25,35,20,5],
+        ['hair_care','সানসিল্ক শ্যাম্পু','Sunsilk Shampoo','বিভিন্ন সাইজ',140,170,12,3],
+        ['milk_biscuit','সুপার মিল্ক','Super Milk','বিভিন্ন প্যাক',350,390,10,2],
+        ['spices_dry','তীর ময়দা','Teer Maida','বিভিন্ন প্যাক',62,75,18,5],
+        ['skin_care','তিব্বত পণ্য','Tibet Products','বিভিন্ন সাইজ',55,70,16,4],
+        ['coil_others','টু নাইট ব্ল্যাক ম্যাজিক মশার কয়েল','To Night Black Magic Mosquito Coil','বিভিন্ন প্যাক',38,48,20,6],
+        ['skin_care','ভ্যাসলিন লোশন ও পেট্রোলিয়াম জেলি','Vaseline Lotion & Petroleum Jelly','বিভিন্ন সাইজ',85,110,12,3],
+        ['handwash_clean','এক্সপার্ট','Xpert','বিভিন্ন প্যাক',40,50,12,3]
+      ];
+
+      const PRODUCTS = RAW.map((r, i) => ({
+        id: i + 1,
+        category: r[0],
+        nameBn: r[1],
+        nameEn: r[2],
+        unit: r[3],
+        buyPrice: r[4],
+        sellPrice: r[5],
+        floorPrice: Math.max(r[4], Math.round(r[5] * 0.94)),
+        stockIn: r[6],
+        sold: r[7]
+      }));
+
+      let lang = 'both';
+      let isAdmin = false;
+      let speakEnabled = true;
+      let history = [];
+      let rec = null;
+      let listening = false;
+
+      const $ = (id) => document.getElementById(id);
+      const rem = (p) => Math.max(0, p.stockIn - p.sold);
+
+      function closeModal(id) { $(id).classList.add('hidden'); }
+      function resetHome() { $('searchInput').value = ''; $('catSelect').value = 'all'; renderProducts(); }
+      function cycleLang() {
+        const order = ['both', 'bn', 'en'];
+        lang = order[(order.indexOf(lang) + 1) % order.length];
+        $('langBtn').textContent = lang === 'both' ? 'বাং+EN' : (lang === 'bn' ? 'বাংলা' : 'EN');
+        renderCats();
+        renderProducts();
+      }
+
+      function renderCats() {
+        const sel = $('catSelect');
+        const cur = sel.value || 'all';
+        sel.innerHTML = CATEGORIES.map(c => `<option value="${c.id}">${lang === 'en' ? c.en : c.bn}</option>`).join('');
+        sel.value = cur;
+      }
+
+      function renderProducts() {
+        const q = ($('searchInput').value || '').trim().toLowerCase();
+        const cat = $('catSelect').value || 'all';
+        const list = PRODUCTS.filter(p => (cat === 'all' || p.category === cat) && (!q || p.nameBn.toLowerCase().includes(q) || p.nameEn.toLowerCase().includes(q)));
+        $('countText').textContent = `মোট ${list.length} টি পণ্য`;
+        $('productGrid').innerHTML = list.map(p => {
+          const r = rem(p);
+          const title = lang === 'en' ? p.nameEn : (lang === 'bn' ? p.nameBn : `${p.nameBn} (${p.nameEn})`);
+          const badge = r <= 0 ? '<span class="px-2 py-0.5 rounded-full text-[11px] bg-rose-100 text-rose-700 font-bold">স্টক শেষ</span>'
+            : r <= 3 ? '<span class="px-2 py-0.5 rounded-full text-[11px] bg-amber-100 text-amber-800 font-bold">অল্প আছে</span>'
+            : '<span class="px-2 py-0.5 rounded-full text-[11px] bg-emerald-100 text-emerald-700 font-bold">স্টকে আছে</span>';
+          return `<article onclick="openDetail(${p.id})" class="cursor-pointer bg-white rounded-2xl border p-3 flex flex-col justify-between gap-2 hover:shadow">
+            <div>${badge}</div>
+            <div><h2 class="font-bold text-sm leading-snug">${title}</h2><p class="text-xs text-slate-500">${p.unit}</p></div>
+            <div class="text-base font-extrabold text-rose-600">৳${p.sellPrice}</div>
+          </article>`;
+        }).join('');
+      }
+
+      function openDetail(id) {
+        const p = PRODUCTS.find(x => x.id === id);
+        if (!p) return;
+        const r = rem(p);
+        $('dmTitle').textContent = `${p.nameBn} (${p.nameEn})`;
+        $('dmUnit').textContent = `পরিমাণ: ${p.unit}`;
+        $('dmStock').textContent = r > 0 ? `স্টকে আছে (${r} টি)` : 'স্টক শেষ';
+        $('dmPrice').textContent = `৳${p.sellPrice}`;
+        $('dmAdminInfo').classList.toggle('hidden', !isAdmin);
+        $('dmAdminInfo').textContent = `ক্রয়: ৳${p.buyPrice} | সর্বনিম্ন: ৳${p.floorPrice} | এনেছি: ${p.stockIn} | বিক্রি: ${p.sold}`;
+        $('detailModal').classList.remove('hidden');
+      }
+
+      function openAdminModal() { $('admErr').classList.add('hidden'); $('adminModal').classList.remove('hidden'); }
+      function loginAdmin(e) {
+        e.preventDefault();
+        const u = $('admUser').value.trim().toLowerCase();
+        const p = $('admPass').value.trim();
+        if ((u === 'anamul' || u === 'ariyan') && p === '73355') {
+          isAdmin = true;
+          $('adminBadge').classList.remove('hidden');
+          $('adminBtn').textContent = 'অ্যাডমিন';
+          closeModal('adminModal');
+        } else { $('admErr').classList.remove('hidden'); }
+      }
+
+      function openAiModal() {
+        if (!$('aiChat').children.length) addAi('bot', 'আসসালামু আলাইকুম! আমি এনাম এন্টারপ্রাইজের ভয়েস এআই সেলসম্যান। কোন পণ্য বা দাম জানতে চান?', false);
+        $('aiModal').classList.remove('hidden');
+      }
+      function addAi(who, text, speakIt = true) {
+        const div = document.createElement('div');
+        div.className = who === 'user' ? 'ml-auto max-w-[82%] bg-emerald-600 text-white px-3 py-2 rounded-xl' : 'mr-auto max-w-[85%] bg-white border px-3 py-2 rounded-xl';
+        div.textContent = text;
+        $('aiChat').appendChild(div);
+        $('aiChat').scrollTop = $('aiChat').scrollHeight;
+        if (who === 'bot' && speakIt && speakEnabled && 'speechSynthesis' in window) {
+          speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text.replace(/৳/g, ' টাকা '));
+          u.lang = 'bn-BD';
+          speechSynthesis.speak(u);
+        }
+      }
+      function toggleSpeak() { speakEnabled = !speakEnabled; $('speakBtn').textContent = speakEnabled ? '🔊 চালু' : '🔇 বন্ধ'; }
+      function toggleMic() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) { $('voiceStatus').textContent = 'Chrome ব্যবহার করুন'; return; }
+        if (!rec) {
+          rec = new SR(); rec.lang = 'bn-BD';
+          rec.onstart = () => { listening = true; $('voiceStatus').textContent = 'শুনছি...'; };
+          rec.onresult = (ev) => { const t = ev.results?.[0]?.[0]?.transcript || ''; if (t) { $('aiInput').value = t; askVoiceAgent(t); } };
+          rec.onend = () => { listening = false; $('voiceStatus').textContent = 'প্রস্তুত'; };
+        }
+        if (listening) rec.stop(); else rec.start();
+      }
+      function sendAiMessage(e) { e.preventDefault(); const t = $('aiInput').value.trim(); if (!t) return; $('aiInput').value = ''; askVoiceAgent(t); }
+      async function askVoiceAgent(message) {
+        addAi('user', message, false);
+        history.push({ role: 'user', text: message });
+        $('voiceStatus').textContent = 'ভাবছি...';
+        try {
+          const payloadProducts = PRODUCTS.map(p => ({ ...p, status: rem(p) <= 0 ? 'out' : (rem(p) <= 3 ? 'low' : 'in') }));
+          const res = await fetch('/api/voice-agent', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message, history, products: payloadProducts })
+          });
+          const data = await res.json();
+          const reply = data.reply || 'উত্তর পাওয়া যায়নি।';
+          history.push({ role: 'assistant', text: reply });
+          addAi('bot', reply, true);
+          $('voiceStatus').textContent = 'প্রস্তুত';
+          if (data.action?.type === 'open_product' && data.action.product_id) {
+            closeModal('aiModal');
+            openDetail(Number(data.action.product_id));
+          } else if (data.action?.type === 'filter_category' && data.action.category_id) {
+            $('catSelect').value = data.action.category_id;
+            renderProducts();
+            closeModal('aiModal');
+          }
+        } catch {
+          addAi('bot', 'সার্ভারের সাথে সংযোগ হয়নি। Cloudflare Pages-এ ডিপ্লয় করে GEMINI_API_KEY সেট করুন।', false);
+          $('voiceStatus').textContent = 'API সংযোগ নেই';
+        }
+      }
+
+      function openListModal() { $('listModal').classList.remove('hidden'); }
+      function checkList() {
+        const lines = ($('listText').value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        $('listResult').innerHTML = lines.map(line => {
+          const m = PRODUCTS.find(p => p.nameBn.toLowerCase().includes(line.toLowerCase()) || p.nameEn.toLowerCase().includes(line.toLowerCase()));
+          if (!m) return `<div class="p-2 rounded bg-rose-50 text-rose-700 flex justify-between"><span>${line}</span><b>নেই</b></div>`;
+          return `<div class="p-2 rounded bg-slate-50 border flex justify-between"><span>${line} → ${m.nameBn}</span><b>${rem(m) > 0 ? `৳${m.sellPrice}` : 'স্টক শেষ'}</b></div>`;
+        }).join('');
+      }
+
+      Object.assign(window, { closeModal, resetHome, cycleLang, renderProducts, openDetail, openAdminModal, loginAdmin, openAiModal, toggleSpeak, toggleMic, sendAiMessage, openListModal, checkList });
+      document.addEventListener('DOMContentLoaded', () => { renderCats(); renderProducts(); });
+    })();
+  </script>
+</body>
+</html>
